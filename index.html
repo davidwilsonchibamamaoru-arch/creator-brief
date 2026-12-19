@@ -58,6 +58,7 @@ button:disabled{opacity:.5;cursor:default}
         <label><span data-key="low"></span><input name="low" type="number" min="0" max="100000000" step="0.01" required></label>
         <label><span data-key="high"></span><input name="high" type="number" min="0" max="100000000" step="0.01" required></label>
         <label class="wide"><span data-key="details"></span><textarea name="details" rows="4"></textarea></label>
+        <label class="wide"><span data-key="internalNotes"></span><textarea name="internalNotes" rows="3"></textarea></label>
       </form>
       <div id="budget" aria-live="polite"></div>
     </section>
@@ -76,7 +77,8 @@ const translations = {
   en: {
     brief: 'Campaign', demo: 'Load example', project: 'Campaign name', platform: 'Platform',
     category: 'Category', fans: 'Follower range', count: 'Creators',
-    low: 'Min per creator (CNY)', high: 'Max per creator (CNY)', details: 'Deliverables and timing',
+    low: 'Min per creator (CNY)', high: 'Max per creator (CNY)', details: 'Shareable deliverables and timing',
+    internalNotes: 'Internal notes (internal budget only)',
     preview: 'Preview', copy: 'Copy text', download: 'Save TXT', copied: 'Copied',
     platforms: ['Xiaohongshu', 'Douyin', 'Dianping', 'Weibo', 'Zhihu'],
     modes: ['AI prompt', 'Invitation', 'Internal budget'],
@@ -96,7 +98,8 @@ const translations = {
   'zh-CN': {
     brief: '合作需求', demo: '填入示例', project: '项目名称', platform: '平台',
     category: '品类', fans: '粉丝范围', count: '招募人数',
-    low: '单人最低报价（元）', high: '单人最高报价（元）', details: '交付内容与排期',
+    low: '单人最低报价（元）', high: '单人最高报价（元）', details: '可对外分享的交付内容与排期',
+    internalNotes: '内部备注（仅出现在内部预算单）',
     preview: '文案预览', copy: '复制文案', download: '下载 TXT', copied: '已复制',
     platforms: ['小红书', '抖音', '大众点评', '微博', '知乎'],
     modes: ['AI 写作指令', '达人邀约', '内部预算单'],
@@ -115,7 +118,8 @@ const translations = {
   ja: {
     brief: '案件概要', demo: '入力例', project: '案件名', platform: '媒体',
     category: 'カテゴリー', fans: 'フォロワー数', count: '募集人数',
-    low: '報酬下限（人民元／人）', high: '報酬上限（人民元／人）', details: '投稿内容と日程',
+    low: '報酬下限（人民元／人）', high: '報酬上限（人民元／人）', details: '共有用の投稿内容と日程',
+    internalNotes: '社内メモ（社内予算表のみに表示）',
     preview: 'プレビュー', copy: 'コピー', download: 'TXT を保存', copied: 'コピーしました',
     platforms: ['小紅書', '抖音', '大衆点評', 'Weibo', '知乎'],
     modes: ['AI 用プロンプト', '依頼文', '社内予算表'],
@@ -171,7 +175,8 @@ function update() {
   const summary = [line('project'), line('platform'), line('category'), line('fans'),
     line('count'), fee, line('details')].join('\n');
   const invitation = [words.hello, line('project'), line('platform'), line('details'), fee, '', words.ask].join('\n');
-  const internal = [summary, '', words.total + ' — ' + range(values.count), words.caption].join('\n');
+  const internal = [summary, '', words.total + ' — ' + range(values.count), words.caption,
+    ...(values.internalNotes.trim() ? ['', line('internalNotes')] : [])].join('\n');
   output.value = [words.prompt + '\n\n' + summary, invitation, internal][mode.selectedIndex];
 }
 
@@ -197,7 +202,7 @@ element('demo').onclick = () => {
   const filled = Array.from(new FormData(form)).some(([key, value]) => key !== 'platform' && value);
   if (filled && !confirm(words.replace)) return;
   const [project, category, details] = words.sample;
-  const example = {project, category, details, fans:'1,000 – 10,000', count:10, low:200, high:350};
+  const example = {project, category, details, internalNotes:'', fans:'1,000 – 10,000', count:10, low:200, high:350};
   platform.selectedIndex = 0;
   for (const [key, value] of Object.entries(example)) form.elements.namedItem(key).value = value;
   update();
