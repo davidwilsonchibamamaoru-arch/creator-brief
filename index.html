@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creator Brief · TinyToolWorks</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ef;color:#19382f;font:16px/1.6 system-ui,sans-serif}
+main{width:min(1100px,92%);margin:auto;padding:30px 0}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ced6cf;padding-bottom:18px;letter-spacing:1px}
+header b{font-size:20px}
+small,footer{color:#547068}
+h1{font-size:clamp(27px,4vw,44px);letter-spacing:-1px;margin:30px 0 18px}
+h2{margin:0;font-size:20px}
+article{display:grid;grid-template-columns:1fr 1.1fr;gap:22px}
+section{min-width:0;background:white;border:1px solid #dde2dc;border-radius:18px;padding:clamp(18px,3vw,30px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+label{display:block;font-size:14px;font-weight:600;min-width:0}
+.wide{grid-column:1/-1}
+input,select,textarea,button{font:inherit;color:inherit;border-radius:9px;padding:10px 12px}
+input,select,textarea{width:100%;background:#fafbf8;border:1px solid #d5dcd4;font-weight:400;font-size:16px;margin-top:6px}
+textarea{resize:vertical}
+button{border:0;background:#e8eee9;cursor:pointer;font-weight:600;font-size:14px}
+button:hover{filter:brightness(.93)}
+:focus-visible{outline:3px solid #51aca0}
+#budget{background:#123e35;color:#dcf892;padding:20px;border-radius:12px;font-size:23px;font-weight:650;overflow-wrap:anywhere}
+#budget small{display:block;color:white;font-size:14px;font-weight:400}
+#output{background:transparent;border:0;padding:0;line-height:1.8;margin:20px 0;min-height:345px}
+#copy{background:#d5f585;flex:1}
+#status{display:block;min-height:26px;font-size:14px;margin-top:8px}
+footer{margin-top:18px;font-size:14px}
+@media(max-width:780px){article{grid-template-columns:1fr}.grid{gap:12px}}
+header select,#mode{width:auto;max-width:100%;margin:0}
+button:disabled{opacity:.5;cursor:default}
+#output{min-height:390px}
+@media(max-width:440px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+  <header>
+    <b>TinyToolWorks</b>
+    <select id="language" aria-label="Language / 语言 / 言語">
+      <option value="en">English</option>
+      <option value="zh-CN">简体中文</option>
+      <option value="ja">日本語</option>
+    </select>
+  </header>
+  <h1>Creator Brief</h1>
+  <article>
+    <section>
+      <div class="bar"><h2 data-key="brief"></h2><button id="demo" data-key="demo"></button></div>
+      <form id="brief" class="grid" autocomplete="off">
+        <label class="wide"><span data-key="project"></span><input name="project" maxlength="100"></label>
+        <label><span data-key="platform"></span><select name="platform"></select></label>
+        <label><span data-key="category"></span><input name="category"></label>
+        <label><span data-key="fans"></span><input name="fans" placeholder="1,000 – 10,000"></label>
+        <label><span data-key="count"></span><input name="count" type="number" min="1" max="100000" step="1" required></label>
+        <label><span data-key="low"></span><input name="low" type="number" min="0" max="100000000" step="0.01" required></label>
+        <label><span data-key="high"></span><input name="high" type="number" min="0" max="100000000" step="0.01" required></label>
+        <label class="wide"><span data-key="details"></span><textarea name="details" rows="4"></textarea></label>
+      </form>
+      <div id="budget" aria-live="polite"></div>
+    </section>
+    <section>
+      <div class="bar"><h2 id="preview" data-key="preview"></h2><select id="mode"></select></div>
+      <textarea id="output" aria-labelledby="preview" readonly></textarea>
+      <div class="bar"><button id="copy" data-key="copy"></button><button id="download" data-key="download"></button></div>
+      <span id="status" role="status"></span>
+      <small data-key="hint"></small>
+    </section>
+  </article>
+  <footer data-key="footer"></footer>
+</main>
+<script>
+const translations = {
+  en: {
+    brief: 'Campaign', demo: 'Load example', project: 'Campaign name', platform: 'Platform',
+    category: 'Category', fans: 'Follower range', count: 'Creators',
+    low: 'Min per creator (CNY)', high: 'Max per creator (CNY)', details: 'Deliverables and timing',
+    preview: 'Preview', copy: 'Copy text', download: 'Save TXT', copied: 'Copied',
+    platforms: ['Xiaohongshu', 'Douyin', 'Dianping', 'Weibo', 'Zhihu'],
+    modes: ['AI prompt', 'Invitation', 'Internal budget'],
+    hint: 'Paste the AI prompt into your preferred assistant. Review the draft before sending.',
+    footer: 'Works offline. Sample fees are illustrative. Save your text before reloading.',
+    invalid: 'Enter a whole creator count and both fees.', reversed: 'Minimum fee exceeds maximum.',
+    caption: 'Creator fees only · Travel, taxes and extras excluded',
+    empty: 'Fill in the campaign or load the example to preview your text.',
+    replace: 'Replace your current entries with the example?', missing: 'To confirm',
+    sample: ['Weekend café visit', 'Coffee', 'Visit once and publish one post with six original photos within seven days of the visit. Visit date to be agreed.'],
+    price: 'Fee per creator', total: 'Total creator fees',
+    prompt: 'Write a public call for creators and a short message in English. Ask for availability, recent work and a quote. Keep the fee range intact. List missing details, including usage rights and application instructions, for review. Ask for sponsorship disclosure and honest opinions. Avoid reach guarantees.',
+    hello: 'Hi! We’re inviting creators to work with us on',
+    ask: 'Interested? Please send your availability, recent work and a quote. Does your price include taxes and reuse rights?',
+    manual: 'Text selected. Press Ctrl+C or ⌘C.'
+  },
+  'zh-CN': {
+    brief: '合作需求', demo: '填入示例', project: '项目名称', platform: '平台',
+    category: '品类', fans: '粉丝范围', count: '招募人数',
+    low: '单人最低报价（元）', high: '单人最高报价（元）', details: '交付内容与排期',
+    preview: '文案预览', copy: '复制文案', download: '下载 TXT', copied: '已复制',
+    platforms: ['小红书', '抖音', '大众点评', '微博', '知乎'],
+    modes: ['AI 写作指令', '达人邀约', '内部预算单'],
+    hint: '把 AI 写作指令复制给常用的 AI 助手，发送前请核对文案。',
+    footer: '离线运行。示例费用仅供试用，刷新前请保存文案。',
+    invalid: '请填写有效的整数人数和两项报价。', reversed: '最低报价不能高于最高报价。',
+    caption: '达人费用合计 · 交通、税费及其他费用另计',
+    empty: '请填写需求，或点击「填入示例」查看预览。',
+    replace: '用示例替换已填写的需求？', missing: '待确认',
+    sample: ['周末咖啡店探店', '咖啡', '每人到店一次，拍摄六张原创照片，到店后七天内发布一篇图文。到店日期待定。'],
+    price: '单人报价', total: '达人费用合计',
+    prompt: '请用中文写一则公开招募帖和一条简短私信。询问档期、近期作品和报价。保留报价区间，将素材授权、报名方式等缺失信息列为待确认。提醒披露商业合作、如实分享体验，避免承诺流量。',
+    hello: '你好！想邀请你参与以下合作', ask: '如果感兴趣，方便发一下档期、近期作品和报价吗？请注明报价是否包含税费及素材授权，谢谢！',
+    manual: '已选中，请按 Ctrl+C 或 ⌘C 复制。'
+  },
+  ja: {
+    brief: '案件概要', demo: '入力例', project: '案件名', platform: '媒体',
+    category: 'カテゴリー', fans: 'フォロワー数', count: '募集人数',
+    low: '報酬下限（人民元／人）', high: '報酬上限（人民元／人）', details: '投稿内容と日程',
+    preview: 'プレビュー', copy: 'コピー', download: 'TXT を保存', copied: 'コピーしました',
+    platforms: ['小紅書', '抖音', '大衆点評', 'Weibo', '知乎'],
+    modes: ['AI 用プロンプト', '依頼文', '社内予算表'],
+    hint: 'プロンプトをお使いの AI に貼り付け、送信前に文面を確認してください。',
+    footer: 'オフラインで動作します。金額は一例です。再読み込みの前に保存してください。',
+    invalid: '人数を整数で入力し、報酬の上下限を入力してください。', reversed: '下限が上限を超えています。',
+    caption: '報酬合計 · 交通費、税金、その他の費用は別途',
+    empty: '案件概要を入力するか、「入力例」を押してください。',
+    replace: '入力内容を例に置き換えますか？', missing: '要確認',
+    sample: ['週末のカフェ訪問', 'コーヒー', '一度来店し、ご自身で撮影した写真6枚を添えて来店後7日以内に1件投稿してください。来店日は応相談です。'],
+    price: '1人あたりの報酬', total: '報酬合計',
+    prompt: '日本語で募集文と短い依頼メッセージを作成してください。対応可能な日程、最近の作品、見積もりを尋ね、報酬の範囲を維持してください。素材の利用許諾や応募方法など未定の項目を列挙してください。広告であることの明示と率直な感想を求め、閲覧数は保証しないでください。',
+    hello: 'こんにちは。次の案件についてご相談です', ask: 'ご興味があれば、ご都合、最近の作品、お見積もりをお送りいただけますか。税金や素材の二次利用料を含むかもお知らせください。',
+    manual: '選択した文章を Ctrl+C または ⌘C でコピーしてください。'
+  }
+};
+
+const element = id => document.getElementById(id);
+const form = element('brief');
+const output = element('output');
+const mode = element('mode');
+const language = element('language');
+const platform = form.elements.namedItem('platform');
+const statusLine = element('status');
+let words;
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'CNY', currencyDisplay: 'code'
+});
+
+function update() {
+  statusLine.textContent = '';
+  const values = Object.fromEntries(new FormData(form));
+  const field = key => values[key].trim() || words.missing;
+  const low = Math.round(Number(values.low) * 100);
+  const high = Math.round(Number(values.high) * 100);
+  const range = count => currency.format(low * count / 100) + ' – ' + currency.format(high * count / 100);
+  let error = '';
+  if (!form.checkValidity()) error = words.invalid;
+  else if (low > high) error = words.reversed;
+
+  const budget = element('budget');
+  const caption = document.createElement('small');
+  caption.textContent = words.caption;
+  budget.replaceChildren(caption, error || range(values.count));
+  element('copy').disabled = element('download').disabled = Boolean(error);
+  if (error) {
+    output.value = words.empty;
+    return;
+  }
+
+  const line = key => words[key] + ' — ' + field(key);
+  const fee = words.price + ' — ' + range(1);
+  const summary = [line('project'), line('platform'), line('category'), line('fans'),
+    line('count'), fee, line('details')].join('\n');
+  const invitation = [words.hello, line('project'), line('platform'), line('details'), fee, '', words.ask].join('\n');
+  const internal = [summary, '', words.total + ' — ' + range(values.count), words.caption].join('\n');
+  output.value = [words.prompt + '\n\n' + summary, invitation, internal][mode.selectedIndex];
+}
+
+function translate() {
+  document.documentElement.lang = language.value;
+  words = translations[language.value];
+  for (const label of document.querySelectorAll('[data-key]')) {
+    label.textContent = words[label.dataset.key];
+  }
+  for (const [select, options] of [[platform, words.platforms], [mode, words.modes]]) {
+    const index = Math.max(0, select.selectedIndex);
+    select.replaceChildren(...options.map(name => new Option(name, name)));
+    select.selectedIndex = index;
+  }
+  mode.setAttribute('aria-label', words.preview);
+  update();
+}
+
+language.onchange = translate;
+form.oninput = mode.onchange = update;
+form.onsubmit = event => event.preventDefault();
+element('demo').onclick = () => {
+  const filled = Array.from(new FormData(form)).some(([key, value]) => key !== 'platform' && value);
+  if (filled && !confirm(words.replace)) return;
+  const [project, category, details] = words.sample;
+  const example = {project, category, details, fans:'1,000 – 10,000', count:10, low:200, high:350};
+  platform.selectedIndex = 0;
+  for (const [key, value] of Object.entries(example)) form.elements.namedItem(key).value = value;
+  update();
+};
+element('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(output.value);
+    statusLine.textContent = words.copied;
+  } catch {
+    output.select();
+    statusLine.textContent = words.manual;
+  }
+};
+element('download').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([output.value], {type:'text/plain;charset=utf-8'}));
+  link.download = mode.value + '.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+translate();
+</script>
+</html>
